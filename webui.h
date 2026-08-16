@@ -181,8 +181,10 @@ Definitely_Not_A_Trap</textarea>
     <canvas id="wmap" width="600" height="300" style="width:100%;height:auto;background:
       linear-gradient(0deg,#060a0e,#04070a);border:1px solid var(--edge);border-radius:10px;
       image-rendering:pixelated;display:block;margin-bottom:10px"></canvas>
-    <div class="row2"><div><label>SECS</label><input id="wsecs" type="number" value="600" min="30" max="3600"></div>
-      <div style="display:flex;align-items:flex-end"><button class="btn" id="wardrive" style="width:100%;color:var(--grn2)">&gt; START WARDRIVE</button></div></div>
+    <div class="row2">
+      <div><button class="btn" id="wardrive" style="width:100%;color:var(--grn2)">&gt; START WARDRIVE</button></div>
+      <div><button class="btn red" id="stopwar2" style="width:100%">&#9632; STOP</button></div>
+    </div>
     <button class="btn" id="usegps" style="width:100%;margin-top:8px">&#128205; USE PHONE GPS</button>
     <div class="note info" style="margin-top:10px">Opens the secure GPS bridge (<b>https://192.168.4.1:8443</b>). Your phone will warn about the
       self-signed certificate &mdash; tap <b>Advanced &rarr; Proceed/Visit</b>, then <b>Allow</b> location. Leave that tab open while driving.</div>
@@ -190,7 +192,6 @@ Definitely_Not_A_Trap</textarea>
     <div class="row2"><div><input id="mlat" type="text" placeholder="lat e.g. 27.95"></div>
       <div><input id="mlon" type="text" placeholder="lon e.g. -82.46"></div></div>
     <button class="btn" id="setgps" style="width:100%;margin-top:8px">SET COORDS</button>
-    <button class="btn red" id="stopwar" style="width:100%;margin-top:10px">&#9632; STOP WARDRIVE</button>
   </div></div>
 </div>
 
@@ -340,7 +341,7 @@ async function jammer(){const secs=$('#jsecs').value;log('jammer (all ch)...');t
 async function monitor(){const secs=$('#msecs').value;log('monitor...');try{await fetch(`/api/monitor?secs=${secs}`);}catch(e){}}
 async function pmkid(){const secs=$('#psecs').value;log('PMKID...');try{await fetch(`/api/pmkid?secs=${secs}`);}catch(e){}}
 async function flock(){const secs=$('#fsecs').value;log('flock...');try{await fetch(`/api/flock?secs=${secs}`);}catch(e){}}
-async function wardrive(){const secs=$('#wsecs').value;log('wardriving → wardrive.csv (open GPS bridge for coords)');try{await fetch(`/api/wardrive?secs=${secs}`);}catch(e){}}
+async function wardrive(){log('wardriving → wardrive.csv (runs until STOP; open GPS bridge for coords)');try{await fetch('/api/wardrive');}catch(e){}}
 async function setgps(){const la=$('#mlat').value,lo=$('#mlon').value;if(!la||!lo){log('enter lat & lon');return;}
   const t=new Date().toISOString().slice(0,19).replace('T',' ');await fetch(`/api/gps?lat=${la}&lon=${lo}&t=${encodeURIComponent(t)}`).catch(()=>{});log('coords set');}
 async function stop(){try{await fetch('/api/stop');}catch(e){}log('stopped — files saved');sd();}
@@ -368,7 +369,7 @@ $('#wardrive').onclick=wardrive;
 $('#usegps').onclick=()=>{window.open('https://192.168.4.1:8443/','_blank');log('opened secure GPS bridge — accept cert + allow location');};
 $('#setgps').onclick=setgps;
 $('#blescan').onclick=blescan;
-$('#stop').onclick=stop;$('#stop2').onclick=stop;$('#stopwar').onclick=stop;
+$('#stop').onclick=stop;$('#stop2').onclick=stop;$('#stopwar2').onclick=stop;
 
 async function cfgLoad(){try{let c=await(await fetch('/api/config')).json();
   $('#syncsite').textContent=c.site.replace('https://','');$('#dkey').value=c.apikey||'';}catch(e){}}

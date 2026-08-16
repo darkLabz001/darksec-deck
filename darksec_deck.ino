@@ -27,7 +27,7 @@ String gpsTime = "1970-01-01 00:00:00";
 static uint8_t wdSeen[WD_MAX][6];
 int  wdSeenN = 0;
 bool wardriving = false;
-uint32_t wardriveUntil = 0, lastWdScan = 0;
+uint32_t lastWdScan = 0;
 
 bool wdKnown(const uint8_t *b) {
   for (int i = 0; i < wdSeenN; i++) if (memcmp(wdSeen[i], b, 6) == 0) return true;
@@ -243,13 +243,11 @@ const char *authTag(wifi_auth_mode_t m) {
 }
 
 void handleWardrive() {
-  uint32_t secs = server.hasArg("secs") ? server.arg("secs").toInt() : 600;
   wardrive_header();
   wdSeenN = 0;
   wardriving = true;
-  wardriveUntil = millis() + secs * 1000UL;
   lastWdScan = 0;
-  server.send(200, "application/json", "{\"ok\":true,\"mode\":\"wardrive\",\"secs\":" + String(secs) + "}");
+  server.send(200, "application/json", "{\"ok\":true,\"mode\":\"wardrive\"}");
 }
 
 // Handshake auto-capture: deauth a target AND capture on the same channel at once
@@ -435,11 +433,9 @@ void loop() {
     capture_stop(6);
   }
 
-  // Wardriving: scan every 5s, log new APs (Wigle CSV) tagged with phone GPS
+  // Wardriving: keep scanning every 5s until stopped — no time limit
   if (wardriving) {
-    if (millis() >= wardriveUntil) {
-      wardriving = false;
-    } else if (millis() - lastWdScan > 5000) {
+    if (millis() - lastWdScan > 5000) {
       lastWdScan = millis();
       int n = WiFi.scanNetworks(false, true);
       for (int i = 0; i < n && wdSeenN < WD_MAX; i++) {
